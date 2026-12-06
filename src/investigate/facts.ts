@@ -59,9 +59,20 @@ export async function gatherFacts(b: Breach, o: Obs): Promise<{ facts: Fact[]; g
   try {
     const { data, evidence } = await cgGet<any>(`${base}/liquidity_events`, {}, 30_000);
     const ev: any[] = (data?.data ?? []).map((x: any) => x.attributes);
-    const rem = ev.filter((x) => /remove/i.test(x.kind ?? x.event_type ?? ""));
-    if (ev.length) { add("recent liquidity events", ev.length, String(ev.length), evidence.id); add("liquidity removals among them", rem.length, String(rem.length), evidence.id); }
-  } catch { gaps.push("liquidity events not available on this plan or pool"); }
+    const vol = (x: any) => Number(x.volume_in_usd ?? 0);
+    const rems = ev.filter((x) => x.kind === "remove"), adds = ev.filter((x) => x.kind === "add");
+    if (ev.length) {
+      const sum = (a: any[]) => a.reduce((t, x) => t + vol(x), 0);
+      add("recent liquidity events", ev.length, String(ev.length), evidence.id);
+      add("liquidity removals among them", rems.length, String(rems.length), evidence.id);
+      add("liquidity removed (recent events)", sum(rems), usd(sum(rems)), evidence.id);
+      add("liquidity added (recent events)", sum(adds), usd(sum(adds)), evidence.id);
+      if (rems.length) add("largest single removal", Math.max(...rems.map(vol)), usd(Math.max(...rems.map(vol))), evidence.id);
+    } else gaps.push("no recent liquidity events returned for this pool");
+  } catch (e) {
+    const m = (e as Error).message;
+    gaps.push(/ 400 /.test(m) ? "liquidity events are not covered for this pool's DEX (Solana coverage: PumpSwap, Meteora DAMM v2)" : "liquidity events unavailable: " + m.slice(0, 60));
+  }
 
   return { facts, gaps };
 }

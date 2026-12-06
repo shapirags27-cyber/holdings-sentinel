@@ -28,6 +28,8 @@ export function templateNote(b: Breach, facts: Fact[], gaps: string[]): string {
   const parts: string[] = [`${b.summary}.`];
   const buys = by("buy trades"), sells = by("sell trades"), bv = by("buy volume (recent trades)"), sv = by("sell volume (recent trades)"), n = by("recent trades analysed");
   if (n && buys && sells) parts.push(`Across the ${n.display} most recent pool trades there were ${buys.display} buys${cite(buys)} and ${sells.display} sells${cite(sells)}, with ${bv?.display ?? "n/a"} bought${cite(bv)} versus ${sv?.display ?? "n/a"} sold${cite(sv)}.`);
+  const le = by("recent liquidity events"), lr = by("liquidity removals among them"), lrv = by("liquidity removed (recent events)"), lav = by("liquidity added (recent events)");
+  if (le && lr && lrv) parts.push(`Among the ${le.display} most recent liquidity events there were ${lr.display} removals${cite(lr)} totalling ${lrv.display}${cite(lrv)}, against ${lav?.display ?? "n/a"} added${cite(lav)}.`);
   const hi = by("24h pool high"), lo = by("24h pool low");
   if (hi && lo) parts.push(`Over the last 24 hours the pool price ranged from ${lo.display}${cite(lo)} to ${hi.display}${cite(hi)}.`);
   const sh = by("share of wallet");

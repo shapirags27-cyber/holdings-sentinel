@@ -1,6 +1,6 @@
 import type { Fact } from "./facts.js";
 
-const NUM = /\$?\d[\d,]*\.?\d*\s?[KMB]?x?(?![\w])/g;
+const NUM = /(?<![A-Za-z0-9_])\$?\d[\d,]*\.?\d*\s?[KMB]?x?(?![\w])/g;
 
 function parse(tok: string): number {
   const t = tok.replace(/[$,\s]/g, "");
