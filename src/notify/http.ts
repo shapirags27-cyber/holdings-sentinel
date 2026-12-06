@@ -5,6 +5,7 @@ export function postJson(url: string, body: object, timeoutSec = 45): Promise<an
   return new Promise((resolve, reject) => {
     const viaFetch = () => fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutSec * 1000) })
       .then((r) => r.json()).then(resolve, reject);
+    if (process.env.HTTP_VIA_FETCH === "1") return void viaFetch();
     const p = spawn("curl", ["-sS", "-m", String(timeoutSec), "-X", "POST", "-H", "content-type: application/json", "--data-binary", "@-", url]);
     let out = "", err = "";
     p.stdout.on("data", (d) => (out += d));

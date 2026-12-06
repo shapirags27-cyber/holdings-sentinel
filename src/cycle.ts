@@ -69,12 +69,21 @@ export async function runCycle(address: string, cfg: PolicyConfig, deepN: number
   return { total: s.total, watching: cur.length, compared: prev.size, warnings: s.warnings, alerts };
 }
 
+function emptyReport(address: string, s: { positions: unknown[]; warnings: string[] }): string {
+  const base = `No priced holdings of $1 or more found for ${short(address)}.`;
+  if (s.warnings.some((w) => w.startsWith("RPC")))
+    return base + "\nI could not read this wallet reliably right now, so I can't tell whether it is empty. Try again in a minute.";
+  if (!s.positions.length)
+    return base + "\nThis address holds no SOL or tokens. Make sure it is a wallet address (not a token or contract address).";
+  return base + `\nIt holds ${s.positions.length} token(s), but all are worth under $1 or have no CoinGecko price (common for airdrop spam). Try a wallet with at least $1 of priced tokens.`;
+}
+
 /** Instant report for judges and new users: always ends with a grounded investigation note. */
 export async function checkOnce(address: string, cfg: PolicyConfig): Promise<string> {
   const now = Date.now();
   const s = await buildSnapshot(address, 8, 1);
   const priced = s.positions.filter((p) => (p.value ?? 0) >= 1);
-  if (!priced.length) return `No priced holdings of $1 or more found for ${short(address)}.` + (s.warnings.length ? "\nWarnings: " + s.warnings.join("; ") : "");
+  if (!priced.length) return emptyReport(address, s);
   const cur = priced.map((p) => toObs(p, now));
   const flags = evaluate(cur, new Map(), { ...cfg, minPositionUsd: 1 });
 

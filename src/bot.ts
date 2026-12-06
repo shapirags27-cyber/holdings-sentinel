@@ -1,13 +1,13 @@
 import { DEFAULT_POLICY } from "./policy/policies.js";
 import { runCycle, checkOnce } from "./cycle.js";
 import { addSub, removeSub, listSubs, subCount, walletChats } from "./db/db.js";
-import { short } from "./format.js";
+import { short, usd } from "./format.js";
 import { postJson } from "./notify/http.js";
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 if (!TOKEN) { console.error("Set TELEGRAM_BOT_TOKEN in .env"); process.exit(1); }
 const API = `https://api.telegram.org/bot${TOKEN}`;
-const MAX_PER_CHAT = 3, MAX_GLOBAL = Number(process.env.MAX_WALLETS ?? 20), CHECK_COOLDOWN_MS = 45_000;
+const MAX_PER_CHAT = 3, MAX_GLOBAL = 100, CHECK_COOLDOWN_MS = 45_000;
 const INTERVAL_SEC = Number(process.env.MONITOR_INTERVAL_SEC ?? 300);
 const MAX_POLLS = Number(process.env.BOT_MAX_POLLS ?? 0); // tests only
 const ADDR = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -56,7 +56,13 @@ async function handle(chat: number, text: string) {
     addSub(chat, arg);
   }
   await say(chat, `Watching ${short(arg)}. Baseline is being taken; alerts follow when a policy breaks (liquidity drop 20%, price move 15%, volume 3x, mint authority, single-token exposure 50%).`);
-  try { await runCycle(arg, DEFAULT_POLICY, 8); } catch { /* baseline best-effort */ }
+  try {
+    const r = await runCycle(arg, DEFAULT_POLICY, 8);
+    for (const a of r.alerts) await say(chat, a.text);
+    await say(chat, r.watching
+      ? `Baseline taken: watching ${r.watching} position(s) worth $5 or more (wallet total ${usd(r.total)}). Checks run every ${Math.round(INTERVAL_SEC / 60)} minutes.`
+      : "Nothing to watch yet: no position in this wallet is worth $5 or more. It stays on your list; use /stop to remove it.");
+  } catch { await say(chat, "Could not take the baseline right now. Monitoring will retry automatically."); }
 }
 
 async function monitorLoop() {
