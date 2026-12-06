@@ -15,10 +15,10 @@ Read-only. No signing, no private keys, no sign-up: paste a public address.
 | Command | What it does |
 |---|---|
 | `/check <address>` | Instant report: top positions, policy flags, and a grounded investigation note with evidence IDs, hash and a Solana explorer link |
-| `/watch <address>` | Ongoing monitoring (every 5 minutes); alerts when a policy breaks |
+| `/watch <address>` | Ongoing monitoring (every 15 minutes); alerts when a policy breaks |
 | `/list`, `/stop <address>` | Manage watched wallets |
 
-Limits: 3 wallets per chat, 100 wallets in total, one `/check` per 45 seconds per user. A `/check` takes up to a minute.
+Limits: 3 wallets per chat, 20 wallets in total, one `/check` per 45 seconds per user. A `/check` takes up to a minute.
 
 Tip: wallets holding PumpSwap or Meteora DAMM v2 tokens show the richest notes, because Coingecko's liquidity-events endpoint covers those pools.
 

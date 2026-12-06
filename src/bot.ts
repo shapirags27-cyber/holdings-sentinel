@@ -7,7 +7,7 @@ import { postJson } from "./notify/http.js";
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 if (!TOKEN) { console.error("Set TELEGRAM_BOT_TOKEN in .env"); process.exit(1); }
 const API = `https://api.telegram.org/bot${TOKEN}`;
-const MAX_PER_CHAT = 3, MAX_GLOBAL = 100, CHECK_COOLDOWN_MS = 45_000;
+const MAX_PER_CHAT = 3, MAX_GLOBAL = Number(process.env.MAX_WALLETS ?? 20), CHECK_COOLDOWN_MS = 45_000;
 const INTERVAL_SEC = Number(process.env.MONITOR_INTERVAL_SEC ?? 300);
 const MAX_POLLS = Number(process.env.BOT_MAX_POLLS ?? 0); // tests only
 const ADDR = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
