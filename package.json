@@ -1,0 +1,21 @@
+{
+  "name": "holdings-sentinel",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Autonomous agent that watches long-tail Solana holdings and explains incidents with verifiable evidence. Market data by CoinGecko API.",
+  "engines": { "node": ">=20.6" },
+  "scripts": {
+    "holdings": "tsx --env-file=.env src/cli.ts",
+    "watch": "tsx --env-file=.env src/watch.ts",
+    "bot": "tsx --env-file=.env src/bot.ts",
+    "attest": "tsx --env-file=.env src/attest-cli.ts",
+    "telegram-id": "tsx --env-file=.env src/notify/chatid.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
