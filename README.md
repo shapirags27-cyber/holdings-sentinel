@@ -24,8 +24,8 @@ Tip: wallets holding PumpSwap or Meteora DAMM v2 tokens show the richest notes, 
 
 ## Screenshots
 
-| `/check` report | Memo on Solana Explorer |
-|---|---|
+| Report | Proof section | Transaction |
+|---|---|---|
 | ![check](docs/check.jpg) | ![memo](docs/explorer.jpg) |
 
 ## How it works
