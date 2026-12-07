@@ -7,3 +7,11 @@ export function usd(n: number | null | undefined): string {
 }
 export const pct = (n: number | null | undefined) => (n == null ? "n/a" : n.toFixed(1) + "%");
 export const short = (a: string) => (a.length > 12 ? a.slice(0, 4) + ".." + a.slice(-4) : a);
+
+const KNOWN: Record<string, string> = {
+  So11111111111111111111111111111111111111112: "SOL",
+  EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v: "USDC",
+  Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB: "USDT",
+  CASHx9KJUStyftLFWGvEVf59SGeG9sh5FfcnZMVPCASH: "CASH",
+};
+export const label = (mint: string) => KNOWN[mint] ?? short(mint);

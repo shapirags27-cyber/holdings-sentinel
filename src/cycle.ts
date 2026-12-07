@@ -3,7 +3,7 @@ import { evaluate, EXPECTED, type Breach, type PolicyConfig } from "./policy/pol
 import { prevObs, saveObs, recentIncident, saveIncident, saveNote, type Obs } from "./db/db.js";
 import { gatherFacts } from "./investigate/facts.js";
 import { writeNote, type NoteResult } from "./investigate/note.js";
-import { usd, pct, short } from "./format.js";
+import { usd, pct, short, label } from "./format.js";
 import { anchorMemo, memoFor, explorerTx } from "./solana/memo.js";
 
 export function toObs(p: Position, ts: number): Obs {
@@ -36,7 +36,18 @@ async function investigate(b: Breach, o: Obs): Promise<Investigation> {
 }
 
 export function formatAlert(wallet: string, b: Breach, inv: Investigation): string {
-  return `HOLDINGS SENTINEL ALERT\nWallet ${short(wallet)} | ${b.policy} | ${b.priority.toFixed(0)}% of wallet\n\n${inv.note.note}\n\nVerified: ${inv.note.verified} (${inv.note.mode})\nEvidence: ${inv.evIds}\nHash: ${inv.note.hash.slice(0, 16)}${inv.anchorSig ? `\nAnchored on Solana: ${explorerTx(inv.anchorSig)}` : ""}\nMarket data by CoinGecko`;
+  return [
+    "\u{1F6A8} HOLDINGS SENTINEL ALERT",
+    `Wallet ${short(wallet)}`,
+    `Policy: ${b.policy} \u00B7 ${b.priority.toFixed(0)}% of wallet affected`,
+    "", "WHAT HAPPENED", inv.note.note,
+    "", "\u{1F517} PROOF",
+    `Verified: ${inv.note.verified} (${inv.note.mode})`,
+    `Evidence: ${inv.evIds}`,
+    `Hash: ${inv.note.hash.slice(0, 16)}`,
+    ...(inv.anchorSig ? [`Anchored on Solana: ${explorerTx(inv.anchorSig)}`] : []),
+    "", "Market data by CoinGecko",
+  ].join("\n");
 }
 
 export interface Alert { breach: Breach; inv: Investigation | null; text: string }
@@ -87,21 +98,23 @@ export async function checkOnce(address: string, cfg: PolicyConfig): Promise<str
   const cur = priced.map((p) => toObs(p, now));
   const flags = evaluate(cur, new Map(), { ...cfg, minPositionUsd: 1 });
 
-  const lines = [`HOLDINGS SENTINEL CHECK`, `Wallet ${short(address)} | ${usd(s.total)} | ${s.positions.length} holdings, ${priced.length} priced >= $1`, ""];
-  priced.slice(0, 5).forEach((p, i) => lines.push(`${i + 1}. ${short(p.holding.mint)} ${usd(p.value)} (${pct(p.share)})`));
-  lines.push("", flags.length ? "Flags:" : "No policy flags right now.");
-  flags.slice(0, 4).forEach((f) => lines.push(`- [${f.policy}] ${f.summary}`));
+  const lines = ["\u{1F6E1}\uFE0F HOLDINGS SENTINEL CHECK", `Wallet ${short(address)}`,
+    `Total value: ${usd(s.total)} \u00B7 ${s.positions.length} holdings (${priced.length} priced at $1 or more)`, "", "TOP POSITIONS"];
+  priced.slice(0, 5).forEach((p, i) => lines.push(`${i + 1}. ${label(p.holding.mint)}: ${usd(p.value)} (${pct(p.share)})`));
+  lines.push("", flags.length ? "\u26A0\uFE0F FLAGS" : "\u2705 NO POLICY FLAGS RIGHT NOW");
+  flags.slice(0, 4).forEach((f) => lines.push(`\u2022 ${f.summary}`));
 
   const target = flags[0] ?? null;
   const pos = target ? priced.find((p) => p.holding.mint === target.mint)! : priced.find((p) => !EXPECTED.has(p.holding.mint)) ?? priced[0]!;
   const b: Breach = target ?? { mint: pos.holding.mint, policy: "status_check", priority: pos.share ?? 0, evidence: toObs(pos, now).evidence,
-    summary: `Status check of ${short(pos.holding.mint)} (${usd(pos.value)}, ${pct(pos.share)} of wallet)`, metrics: {} };
+    summary: `Status check of ${label(pos.holding.mint)} (${usd(pos.value)}, ${pct(pos.share)} of wallet)`, metrics: {} };
   try {
     const inv = await investigate(b, toObs(pos, now));
-    lines.push("", `Investigation (${b.policy}):`, inv.note.note, "", `Verified: ${inv.note.verified} (${inv.note.mode})`, `Evidence: ${inv.evIds}`, `Hash: ${inv.note.hash.slice(0, 16)}`);
+    lines.push("", `\u{1F50E} INVESTIGATION: ${b.policy}`, inv.note.note, "", "\u{1F517} PROOF",
+      `Verified: ${inv.note.verified} (${inv.note.mode})`, `Evidence: ${inv.evIds}`, `Hash: ${inv.note.hash.slice(0, 16)}`);
     if (inv.anchorSig) lines.push(`Anchored on Solana: ${explorerTx(inv.anchorSig)}`);
   } catch (e) { lines.push("", "Investigation failed: " + (e as Error).message.slice(0, 100)); }
   if (s.warnings.length) lines.push("", "Warnings: " + s.warnings.slice(0, 2).join("; "));
-  lines.push("Market data by CoinGecko");
+  lines.push("", "Market data by CoinGecko");
   return lines.join("\n");
 }

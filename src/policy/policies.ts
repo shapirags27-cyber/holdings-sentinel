@@ -1,5 +1,5 @@
 import type { Obs } from "../db/db.js";
-import { usd, pct, short } from "../format.js";
+import { usd, pct, short, label } from "../format.js";
 
 export interface PolicyConfig {
   liquidityDropPct: number; priceMovePct: number; volumeSpikeX: number;
@@ -28,7 +28,7 @@ export function evaluate(cur: Obs[], prev: Map<string, Obs>, cfg: PolicyConfig):
     const p = prev.get(o.mint);
     const priority = o.share ?? 0;
     const ev = [...o.evidence, ...(p?.evidence ?? [])];
-    const name = short(o.mint);
+    const name = label(o.mint);
 
     if (p && p.pool && p.pool === o.pool && p.liquidity && o.liquidity != null) {
       const drop = ((p.liquidity - o.liquidity) / p.liquidity) * 100;

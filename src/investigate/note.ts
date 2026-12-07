@@ -4,7 +4,7 @@ import type { Breach } from "../policy/policies.js";
 import type { Fact } from "./facts.js";
 import { verifyNote } from "./verify.js";
 
-const SYSTEM = `You are an incident analyst for Solana token holdings. Write 3-5 plain sentences.
+const SYSTEM = `You are an incident analyst for Solana token holdings. Write short lines, one idea per line, with a blank line between topics and \u2022 for lists (max about 10 lines).
 Rules: use ONLY numbers from the FACTS list, copied as shown, and cite each with [F#]. Never invent, estimate or round a number.
 If a fact is missing, say it could not be checked. Describe observations only. Do not state or imply who caused the event or why, and do not call anything a scam or rug.
 End by saying what could not be established.`;
@@ -25,18 +25,23 @@ async function askClaude(user: string): Promise<string | null> {
 export function templateNote(b: Breach, facts: Fact[], gaps: string[]): string {
   const by = (label: string) => facts.find((f) => f.label === label);
   const cite = (f?: Fact) => (f ? ` [${f.id}]` : "");
-  const parts: string[] = [`${b.summary}.`];
-  const buys = by("buy trades"), sells = by("sell trades"), bv = by("buy volume (recent trades)"), sv = by("sell volume (recent trades)"), n = by("recent trades analysed");
-  if (n && buys && sells) parts.push(`Across the ${n.display} most recent pool trades there were ${buys.display} buys${cite(buys)} and ${sells.display} sells${cite(sells)}, with ${bv?.display ?? "n/a"} bought${cite(bv)} versus ${sv?.display ?? "n/a"} sold${cite(sv)}.`);
+  const out: string[] = [`${b.summary}.`];
+  const n = by("recent trades analysed"), buys = by("buy trades"), sells = by("sell trades");
+  const bv = by("buy volume (recent trades)"), sv = by("sell volume (recent trades)");
+  if (n && buys && sells) out.push("", `Recent trades (${n.display} analysed${cite(n)}):`,
+    `• ${buys.display} buys${cite(buys)}, ${sells.display} sells${cite(sells)}`,
+    `• ${bv?.display ?? "n/a"} bought${cite(bv)} vs ${sv?.display ?? "n/a"} sold${cite(sv)}`);
   const le = by("recent liquidity events"), lr = by("liquidity removals among them"), lrv = by("liquidity removed (recent events)"), lav = by("liquidity added (recent events)");
-  if (le && lr && lrv) parts.push(`Among the ${le.display} most recent liquidity events there were ${lr.display} removals${cite(lr)} totalling ${lrv.display}${cite(lrv)}, against ${lav?.display ?? "n/a"} added${cite(lav)}.`);
+  if (le && lr && lrv) out.push("", "Liquidity events:",
+    `• ${lr.display} removals${cite(lr)} among ${le.display} recent events${cite(le)}`,
+    `• ${lrv.display} removed${cite(lrv)} vs ${lav?.display ?? "n/a"} added${cite(lav)}`);
   const hi = by("24h pool high"), lo = by("24h pool low");
-  if (hi && lo) parts.push(`Over the last 24 hours the pool price ranged from ${lo.display}${cite(lo)} to ${hi.display}${cite(hi)}.`);
+  if (hi && lo) out.push("", "24h pool price range:", `• ${lo.display}${cite(lo)} to ${hi.display}${cite(hi)}`);
   const sh = by("share of wallet");
-  if (sh) parts.push(`This token is ${sh.display} of the wallet's priced value${cite(sh)}.`);
-  if (gaps.length) parts.push(`Could not check: ${gaps.join("; ")}.`);
-  parts.push("This is an observation from CoinGecko and Solana data; it does not establish who caused it or why.");
-  return parts.join(" ");
+  if (sh) out.push("", "Position size:", `• ${sh.display} of the wallet's priced value${cite(sh)}`);
+  if (gaps.length) out.push("", "Could not check:", ...gaps.map((g) => `• ${g}`));
+  out.push("", "This is an observation from CoinGecko and Solana data. It does not establish who caused it or why.");
+  return out.join("\n");
 }
 
 export interface NoteResult { note: string; mode: "claude" | "template"; verified: boolean; rejected: string[]; hash: string }
